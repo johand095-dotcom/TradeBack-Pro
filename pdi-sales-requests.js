@@ -31,10 +31,10 @@ form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const btn=$(
  form.reset();make.onchange();$('eltExternalList').replaceChildren();total();form.hidden=true;alert('Vehicle request submitted to Sales Admin.');await refresh();
  }catch(err){alert('Request not submitted: '+err.message)}finally{busy=false;btn.disabled=false}};
 async function openDoc(path){const {data,error}=await db.storage.from('sales-request-documents').createSignedUrl(path,60);if(error){alert(error.message);return}window.open(data.signedUrl,'_blank','noopener,noreferrer')}
-function choose(r){if(!admin()||r.status!=='Pending')return;window.eltSelectedSalesRequest=r.id;
+function choose(r){if(!admin()||r.status!=='Pending')return;const order=$('preArrivalOrderSection');if(!order){alert('OEM order form not found. Refresh the page.');return;}order.hidden=false;order.style.display='';order.classList.add('is-open');window.eltSelectedSalesRequest=r.id;
  const set=(id,v)=>{const el=$(id);if(el){el.value=v;el.dispatchEvent(new Event('change',{bubbles:true}))}};
  set('preArrivalSupplier',r.make);window.eltSetVehicleMakeModel?.preArrivalMake?.(r.make,r.model);set('preArrivalMake',r.make);set('preArrivalModel',r.model);set('preArrivalClassification','Sold');set('preArrivalCustomer',r.customer);set('preArrivalSalesperson',r.salesperson_id);
- $('eltOrderLink').hidden=false;$('eltOrderLinkText').textContent='Ordering request for '+r.customer+' — '+r.make+' '+r.model+'. Complete OEM order details below.';$('preArrivalOrderSection').scrollIntoView({behavior:'smooth'});
+ $('eltOrderLink').hidden=false;$('eltOrderLinkText').textContent='Ordering request for '+r.customer+' — '+r.make+' '+r.model+'. Complete OEM order details below.';order.scrollIntoView({behavior:'smooth',block:'start'});
 }
 window.eltClearSalesRequest=()=>{window.eltSelectedSalesRequest=null;$('eltOrderLink').hidden=true;refresh()};
 $('eltCancelOrderLink').onclick=()=>{window.eltClearSalesRequest();alert('Request link cleared. Review OEM order fields before saving.')};
@@ -45,6 +45,6 @@ async function refresh(){if(!pdiSession?.user||!pdiUserProfile?.is_active||(!sel
  if(!rows.length)$('eltRequestQueue').textContent='No vehicle requests.';
 }
 $('eltRefreshRequests').onclick=refresh;
-function sync(){const uid=pdiSession?.user?.id;const allowed=!!uid&&pdiUserProfile?.is_active&&(seller()||admin());section.hidden=!allowed;$('eltNewRequest').hidden=!seller();if(uid!==owner){owner=uid;seenPending=null;section.dataset.loaded='';$('eltRequestNotice').textContent='';form.reset();form.hidden=true;$('eltExternalList').replaceChildren();$('eltRequestQueue').replaceChildren();window.eltSelectedSalesRequest=null;$('eltOrderLink').hidden=true;if(allowed)refresh()}else if(allowed&&section.dataset.loaded!=='yes'){section.dataset.loaded='yes';refresh()}}
+function sync(){const uid=pdiSession?.user?.id;const allowed=!!uid&&pdiUserProfile?.is_active&&(seller()||admin());section.hidden=!allowed;if(allowed&&admin()){const order=$('preArrivalOrderSection');if(order){order.hidden=false;order.style.display='';}}$('eltNewRequest').hidden=!seller();if(uid!==owner){owner=uid;seenPending=null;section.dataset.loaded='';$('eltRequestNotice').textContent='';form.reset();form.hidden=true;$('eltExternalList').replaceChildren();$('eltRequestQueue').replaceChildren();window.eltSelectedSalesRequest=null;$('eltOrderLink').hidden=true;if(allowed)refresh()}else if(allowed&&section.dataset.loaded!=='yes'){section.dataset.loaded='yes';refresh()}}
 setInterval(sync,1000);setInterval(()=>{if(!section.hidden)refresh()},30000);sync();
 })();
