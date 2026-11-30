@@ -54,4 +54,15 @@ BEGIN
 END $$;
 DROP TRIGGER IF EXISTS elt_convert_sales_request ON public.pdi_cases;
 CREATE TRIGGER elt_convert_sales_request BEFORE INSERT ON public.pdi_cases FOR EACH ROW EXECUTE FUNCTION public.elt_convert_sales_request();
+-- Restrictive guards prevent other permissive storage policies from widening access.
+DROP POLICY IF EXISTS elt_request_doc_read_guard ON storage.objects;
+CREATE POLICY elt_request_doc_read_guard ON storage.objects AS RESTRICTIVE FOR SELECT TO authenticated USING (bucket_id <> 'sales-request-documents' OR (((storage.foldername(name))[1]=auth.uid()::text AND public.elt_sales_role('sales person')) OR (public.elt_sales_role('sales admin') AND EXISTS(SELECT 1 FROM public.sales_vehicle_requests r WHERE name IN (r.quotation_path,r.payment_path)))));
+DROP POLICY IF EXISTS elt_request_doc_insert_guard ON storage.objects;
+CREATE POLICY elt_request_doc_insert_guard ON storage.objects AS RESTRICTIVE FOR INSERT TO authenticated WITH CHECK (bucket_id <> 'sales-request-documents' OR ((storage.foldername(name))[1]=auth.uid()::text AND public.elt_sales_role('sales person')));
+DROP POLICY IF EXISTS elt_request_doc_update_guard ON storage.objects;
+CREATE POLICY elt_request_doc_update_guard ON storage.objects AS RESTRICTIVE FOR UPDATE TO authenticated USING (bucket_id <> 'sales-request-documents') WITH CHECK (bucket_id <> 'sales-request-documents');
+DROP POLICY IF EXISTS elt_request_doc_delete_guard ON storage.objects;
+CREATE POLICY elt_request_doc_delete_guard ON storage.objects AS RESTRICTIVE FOR DELETE TO authenticated USING (bucket_id <> 'sales-request-documents');
+DROP POLICY IF EXISTS elt_request_doc_anon_guard ON storage.objects;
+CREATE POLICY elt_request_doc_anon_guard ON storage.objects AS RESTRICTIVE FOR ALL TO anon USING (bucket_id <> 'sales-request-documents') WITH CHECK (bucket_id <> 'sales-request-documents');
 COMMIT;
