@@ -846,6 +846,9 @@ async function loadPdiCases() {
 order_status,
 order_reference,
 oem_eta,
+planning_body_days,
+planning_fitments,
+planning_completion_date,
 stock_classification,
 allocated_customer,
 allocated_salesperson_id,
@@ -1332,6 +1335,9 @@ const allocatedCustomer =
                 alert('Please select Tradeback, Floorplan and Vehicle Range before saving this OEM order.');
                 return;
             }
+            const bodyDays=Number(document.getElementById('eltOrderBodyDays')?.value||0);
+            const fitments=document.getElementById('eltOrderFitments')?.value;
+            if(!Number.isInteger(bodyDays)||bodyDays<0||bodyDays>365||!['yes','no'].includes(fitments)){alert('Confirm bodybuilder working days and non-body fitments.');return;}
             saveButton.disabled = true;
             saveButton.textContent =
                 'Saving Order...';
@@ -1396,6 +1402,8 @@ allocated_salesperson_name:
 
                             oem_eta:
                                 eta,
+                            planning_body_days:bodyDays,
+                            planning_fitments:fitments==='yes',
 
                            stock_classification:
     classification,
@@ -1423,6 +1431,8 @@ ordered_at:
                     throw error;
                 }
 
+                document.getElementById('eltOrderBodyDays').value='0';
+                document.getElementById('eltOrderFitments').value='';
                 window.eltClearSalesRequest?.();
                 if (message) {
                     message.textContent =
@@ -1839,7 +1849,7 @@ const classification =
                             </td>
 
                             <td>
-                                ${etaText}${etaStatus}
+                                ${etaText}${etaStatus}<div style="white-space:normal;margin-top:5px;font-weight:700">Est. completion: ${item.planning_completion_date || (item.oem_eta ? window.eltPlanningDate?.(item.oem_eta,5+(item.planning_body_days||0)+(item.planning_fitments?2:0)) : '-') || '-'}</div>
                             </td>
 
                             <td>
@@ -2000,6 +2010,10 @@ document.querySelectorAll('.prearrival-edit-order-btn').forEach(button => {
     const stock=ask('Stock Number',item.stock_no);if(stock===null)return;
     const ref=ask('Order / PO Reference',item.order_reference);if(ref===null)return;
     const eta=ask('OEM ETA (YYYY-MM-DD; blank to clear)',item.oem_eta);if(eta===null)return;
+    const bodyDaysRaw=ask('Bodybuilder working days (0 if none)',item.planning_body_days||0);if(bodyDaysRaw===null)return;
+    const bodyDays=Number(bodyDaysRaw);if(!bodyDaysRaw.trim()||!Number.isInteger(bodyDays)||bodyDays<0||bodyDays>365){alert('Enter bodybuilder days from 0 to 365.');return;}
+    const fitmentsRaw=ask('Non-body fitments required? Type YES or NO',item.planning_fitments?'YES':'NO');if(fitmentsRaw===null)return;
+    if(!/^(yes|no)$/i.test(fitmentsRaw.trim())){alert('Enter YES or NO.');return;}
     const cleanVin=vin.trim().toUpperCase().replace(/\\s+/g,'');
     if(!supplier.trim()||!make.trim()||!model.trim()||!cleanVin){
       alert('Supplier, make, model and VIN are required.');return;
@@ -2016,7 +2030,7 @@ document.querySelectorAll('.prearrival-edit-order-btn').forEach(button => {
       const {error}=await supabaseClient.from('pdi_cases').update({
         oem_supplier:supplier.trim(),make:make.trim(),model:model.trim(),
         vin:cleanVin,stock_no:stock.trim()||null,order_reference:ref.trim()||null,
-        oem_eta:eta.trim()||null,updated_at:new Date().toISOString()
+        oem_eta:eta.trim()||null,planning_body_days:bodyDays,planning_fitments:fitmentsRaw.trim().toLowerCase()==='yes',updated_at:new Date().toISOString()
       }).eq('id',item.id).eq('order_status','Awaiting Arrival');
       if(error)throw error;
       await loadPdiCases();renderPdiDashboard();
