@@ -256,7 +256,7 @@
 <h3>Compulsory documents</h3><label>Quotation sent to client <input type="file" id="eltQuotation" accept="application/pdf,image/jpeg,image/png" required></label>
 <label>Bank Podium or POP <input type="file" id="eltPayment" accept="application/pdf,image/jpeg,image/png" required></label>
 <p>PDF, JPG or PNG, maximum 10 MB each.</p><button id="eltSubmitRequest" class="workflow-action-btn" type="submit">Submit Request</button>
-</form><div id="eltRequestQueue"></div>
+</form><div id="eltRequestQueue"></div><details id="eltOrderedHistory" hidden style="margin-top:12px"><summary id="eltOrderedSummary" style="cursor:pointer;font-weight:700">Ordered request history</summary><div id="eltOrderedList"></div></details>
 </section>
 <div id="eltOrderLink" hidden style="padding:12px;background:#e8f1fb"><strong id="eltOrderLinkText"></strong> <button type="button" class="secondary-button" id="eltCancelOrderLink">Cancel request link</button></div>
 
@@ -1962,7 +1962,7 @@
 <!-- GitHub Pages deployment refresh 27 Aug 2026 -->
 
 <script src="sales-fitment-catalogue.js?v=20261130"></script>
-<script src="pdi-sales-requests.js?v=20261130-planning-orderfix2"></script>
+<script src="pdi-sales-requests.js?v=20261130-history"></script>
 <script src="elt-change-password.js?v=20261130"></script>
 <script>
 window.eltPlanningDate=(date,days)=>{if(!date)return '';const d=new Date(date+'T00:00:00Z');if(!Number.isFinite(d.getTime()))return '';while(days>0){d.setUTCDate(d.getUTCDate()+1);if(d.getUTCDay()!==0&&d.getUTCDay()!==6)days--;}return d.toISOString().slice(0,10)};
