@@ -334,7 +334,10 @@
             >
         </div>
 
-        <div><label for="preArrivalTradeback">Tradeback Option</label>
+        <div><label for="eltOrderBodyDays">Bodybuilder working days (0 if none)</label><input type="number" id="eltOrderBodyDays" min="0" max="365" step="1" value="0"></div>
+<div><label for="eltOrderFitments">Non-body fitments required?</label><select id="eltOrderFitments"><option value="">Select...</option><option value="yes">Yes (+2 working days)</option><option value="no">No</option></select></div>
+<div><strong>Estimated completion</strong><p id="eltPlanningPreview">Enter OEM ETA</p><small>5 working days + bodybuilder days + 2 days if fitments apply.</small></div>
+<div><label for="preArrivalTradeback">Tradeback Option</label>
           <select id="preArrivalTradeback" required><option value="">Select...</option><option value="With Tradeback">With Tradeback</option><option value="Without Tradeback">Without Tradeback</option></select></div>
         <div><label for="preArrivalFloorplan">Floorplan Provider</label>
           <select id="preArrivalFloorplan" required><option value="">Select...</option><option value="FFS">FFS</option><option value="Sinosure">Sinosure</option><option value="Iveco">Iveco</option></select></div>
@@ -1947,8 +1950,8 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="vehicle-model-catalogue.js?v=20261102"></script>
 <script src="vehicle-model-dropdowns.js?v=20261102"></script>
-<script src="pdi.js?v=20261130-sales-request"></script>
-<script src="pdi-prearrival-extension.js?v=1.0"></script>
+<script src="pdi.js?v=20261130-planning"></script>
+<script src="pdi-prearrival-extension.js?v=20261130-planning"></script>
 <script src="pdi-dashboard-cleanup.js?v=1.0"></script>
 <script src="pdi-table-responsive.js?v=1.0"></script>
 <script src="pdi-bulk-stocktake-import.js?v=20261019"></script>
@@ -1959,7 +1962,11 @@
 <!-- GitHub Pages deployment refresh 27 Aug 2026 -->
 
 <script src="sales-fitment-catalogue.js?v=20261130"></script>
-<script src="pdi-sales-requests.js?v=20261130-orderfix"></script>
+<script src="pdi-sales-requests.js?v=20261130-planning"></script>
 <script src="elt-change-password.js?v=20261130"></script>
+<script>
+window.eltPlanningDate=(date,days)=>{if(!date)return '';const d=new Date(date+'T00:00:00Z');if(!Number.isFinite(d.getTime()))return '';while(days>0){d.setUTCDate(d.getUTCDate()+1);if(d.getUTCDay()!==0&&d.getUTCDay()!==6)days--;}return d.toISOString().slice(0,10)};
+(()=>{const ids=['preArrivalEta','eltOrderBodyDays','eltOrderFitments'];const update=()=>{const [eta,body,fit]=ids.map(id=>document.getElementById(id).value);const n=Number(body);document.getElementById('eltPlanningPreview').textContent=eta&&Number.isInteger(n)&&n>=0&&n<=365&&fit?window.eltPlanningDate(eta,5+n+(fit==='yes'?2:0)):'Complete planning fields';};ids.forEach(id=>{document.getElementById(id).addEventListener('input',update);document.getElementById(id).addEventListener('change',update)});update();})();
+</script>
 </body>
 </html>
