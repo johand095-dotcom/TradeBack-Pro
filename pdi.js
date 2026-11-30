@@ -1348,6 +1348,7 @@ const allocatedCustomer =
                     await supabaseClient
                         .from('pdi_cases')
                         .insert({
+                            ...(window.eltSelectedSalesRequest ? {sales_request_id:window.eltSelectedSalesRequest} : {}),
                             receiving_no:
                                 null,
 
@@ -1422,6 +1423,7 @@ ordered_at:
                     throw error;
                 }
 
+                window.eltClearSalesRequest?.();
                 if (message) {
                     message.textContent =
                         'OEM order added successfully.';
