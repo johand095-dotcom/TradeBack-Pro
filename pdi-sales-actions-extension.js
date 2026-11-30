@@ -102,6 +102,7 @@
                     <div class="step-info">
                         <strong>${escapeHtml(item.stock_no || item.vin || vehicle)}</strong>
                         <span>${escapeHtml(vehicle)} · VIN: ${escapeHtml(item.vin || '-')}</span>
+                        <span>Estimated completion: ${escapeHtml(item.planning_completion_date || item.expected_completion_date || (item.oem_eta ? window.eltPlanningDate?.(item.oem_eta,5+(item.planning_body_days||0)+(item.planning_fitments?2:0)) : '') || 'Not set')}</span>
                         <span>Step ${Number(item.current_step || 0)} — ${escapeHtml(activity)}</span>
                         ${item.allocated_customer ? `<span>Customer: ${escapeHtml(item.allocated_customer)}</span>` : ''}
                     </div>
