@@ -241,6 +241,25 @@
           <h2>
             PDI Operations Dashboard
           </h2>
+<section id="eltSalesRequests" class="card" hidden>
+<h2 id="eltRequestHeading">Vehicle Requests</h2>
+<button type="button" class="workflow-action-btn" id="eltNewRequest">Request Vehicle</button>
+<button type="button" class="secondary-button" id="eltRefreshRequests">Refresh Requests</button>
+<form id="eltRequestForm" hidden style="padding:16px;border:1px solid #d9dee7;margin:12px 0">
+<div class="prearrival-form-grid">
+<label>Customer name <input id="eltCustomer" required></label>
+<label>Make <select id="eltRequestMake" required></select></label>
+<label>Model <select id="eltRequestModel" required><option value="">Select make first</option></select></label>
+</div><h3>External supplier fitments</h3><div id="eltExternalList"></div><button type="button" id="eltAddExternal" class="secondary-button">Add external item</button>
+<h3>Internal fitments</h3><div id="eltInternalList" style="max-height:280px;overflow:auto"></div>
+<p id="eltRequestTotal"></p><small>Prices exclude VAT. Parts pricing may vary on final invoice. Labour charged at internal rate.</small>
+<h3>Compulsory documents</h3><label>Quotation sent to client <input type="file" id="eltQuotation" accept="application/pdf,image/jpeg,image/png" required></label>
+<label>Bank Podium or POP <input type="file" id="eltPayment" accept="application/pdf,image/jpeg,image/png" required></label>
+<p>PDF, JPG or PNG, maximum 10 MB each.</p><button id="eltSubmitRequest" class="workflow-action-btn" type="submit">Submit Request</button>
+</form><div id="eltRequestQueue"></div>
+</section>
+<div id="eltOrderLink" hidden style="padding:12px;background:#e8f1fb"><strong id="eltOrderLinkText"></strong> <button type="button" class="secondary-button" id="eltCancelOrderLink">Cancel request link</button></div>
+
 <!-- PRE-ARRIVAL / OEM ORDER ENTRY -->
 
 <section
@@ -1928,7 +1947,7 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="vehicle-model-catalogue.js?v=20261102"></script>
 <script src="vehicle-model-dropdowns.js?v=20261102"></script>
-<script src="pdi.js?v=20261117-location-query-fix"></script>
+<script src="pdi.js?v=20261130-sales-request"></script>
 <script src="pdi-prearrival-extension.js?v=1.0"></script>
 <script src="pdi-dashboard-cleanup.js?v=1.0"></script>
 <script src="pdi-table-responsive.js?v=1.0"></script>
@@ -1939,5 +1958,8 @@
 
 <!-- GitHub Pages deployment refresh 27 Aug 2026 -->
 
+<script src="sales-fitment-catalogue.js?v=20261130"></script>
+<script src="pdi-sales-requests.js?v=20261130"></script>
+<script src="elt-change-password.js?v=20261130"></script>
 </body>
 </html>
