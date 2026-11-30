@@ -241,6 +241,25 @@
           <h2>
             PDI Operations Dashboard
           </h2>
+<section id="eltSalesRequests" class="card" hidden>
+<h2 id="eltRequestHeading">Vehicle Requests</h2><p id="eltRequestNotice" role="status" style="font-weight:700;color:#a34b00"></p>
+<button type="button" class="workflow-action-btn" id="eltNewRequest">Request Vehicle</button>
+<button type="button" class="secondary-button" id="eltRefreshRequests">Refresh Requests</button>
+<form id="eltRequestForm" hidden style="padding:16px;border:1px solid #d9dee7;margin:12px 0">
+<div class="prearrival-form-grid">
+<label>Customer name <input id="eltCustomer" required></label>
+<label>Make <select id="eltRequestMake" required></select></label>
+<label>Model <select id="eltRequestModel" required><option value="">Select make first</option></select></label>
+</div><h3>External supplier fitments</h3><div id="eltExternalList"></div><button type="button" id="eltAddExternal" class="secondary-button">Add external item</button>
+<h3>Internal fitments</h3><div id="eltInternalList" style="max-height:280px;overflow:auto"></div>
+<p id="eltRequestTotal"></p><small>Prices exclude VAT. Parts pricing may vary on final invoice. Labour charged at internal rate.</small>
+<h3>Compulsory documents</h3><label>Quotation sent to client <input type="file" id="eltQuotation" accept="application/pdf,image/jpeg,image/png" required></label>
+<label>Bank Podium or POP <input type="file" id="eltPayment" accept="application/pdf,image/jpeg,image/png" required></label>
+<p>PDF, JPG or PNG, maximum 10 MB each.</p><button id="eltSubmitRequest" class="workflow-action-btn" type="submit">Submit Request</button>
+</form><div id="eltRequestQueue"></div><details id="eltOrderedHistory" hidden style="margin-top:12px"><summary id="eltOrderedSummary" style="cursor:pointer;font-weight:700">Ordered request history</summary><div id="eltOrderedList"></div></details>
+</section>
+<div id="eltOrderLink" hidden style="padding:12px;background:#e8f1fb"><strong id="eltOrderLinkText"></strong> <button type="button" class="secondary-button" id="eltCancelOrderLink">Cancel request link</button></div>
+
 <!-- PRE-ARRIVAL / OEM ORDER ENTRY -->
 
 <section
@@ -315,7 +334,10 @@
             >
         </div>
 
-        <div><label for="preArrivalTradeback">Tradeback Option</label>
+        <div><label for="eltOrderBodyDays">Bodybuilder working days (0 if none)</label><input type="number" id="eltOrderBodyDays" min="0" max="365" step="1" value="0"></div>
+<div><label for="eltOrderFitments">Non-body fitments required?</label><select id="eltOrderFitments"><option value="">Select...</option><option value="yes">Yes (+2 working days)</option><option value="no">No</option></select></div>
+<div><strong>Estimated completion</strong><p id="eltPlanningPreview">Enter OEM ETA</p><small>5 working days + bodybuilder days + 2 days if fitments apply.</small></div>
+<div><label for="preArrivalTradeback">Tradeback Option</label>
           <select id="preArrivalTradeback" required><option value="">Select...</option><option value="With Tradeback">With Tradeback</option><option value="Without Tradeback">Without Tradeback</option></select></div>
         <div><label for="preArrivalFloorplan">Floorplan Provider</label>
           <select id="preArrivalFloorplan" required><option value="">Select...</option><option value="FFS">FFS</option><option value="Sinosure">Sinosure</option><option value="Iveco">Iveco</option></select></div>
@@ -1928,8 +1950,8 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="vehicle-model-catalogue.js?v=20261102"></script>
 <script src="vehicle-model-dropdowns.js?v=20261102"></script>
-<script src="pdi.js?v=20261117-location-query-fix"></script>
-<script src="pdi-prearrival-extension.js?v=1.0"></script>
+<script src="pdi.js?v=20261130-planning"></script>
+<script src="pdi-prearrival-extension.js?v=20261130-planning"></script>
 <script src="pdi-dashboard-cleanup.js?v=1.0"></script>
 <script src="pdi-table-responsive.js?v=1.0"></script>
 <script src="pdi-bulk-stocktake-import.js?v=20261019"></script>
@@ -1939,5 +1961,12 @@
 
 <!-- GitHub Pages deployment refresh 27 Aug 2026 -->
 
+<script src="sales-fitment-catalogue.js?v=20261130"></script>
+<script src="pdi-sales-requests.js?v=20261130-history"></script>
+<script src="elt-change-password.js?v=20261130"></script>
+<script>
+window.eltPlanningDate=(date,days)=>{if(!date)return '';const d=new Date(date+'T00:00:00Z');if(!Number.isFinite(d.getTime()))return '';while(days>0){d.setUTCDate(d.getUTCDate()+1);if(d.getUTCDay()!==0&&d.getUTCDay()!==6)days--;}return d.toISOString().slice(0,10)};
+(()=>{const ids=['preArrivalEta','eltOrderBodyDays','eltOrderFitments'];const update=()=>{const [eta,body,fit]=ids.map(id=>document.getElementById(id).value);const n=Number(body);document.getElementById('eltPlanningPreview').textContent=eta&&Number.isInteger(n)&&n>=0&&n<=365&&fit?window.eltPlanningDate(eta,5+n+(fit==='yes'?2:0)):'Complete planning fields';};ids.forEach(id=>{document.getElementById(id).addEventListener('input',update);document.getElementById(id).addEventListener('change',update)});update();})();
+</script>
 </body>
 </html>
