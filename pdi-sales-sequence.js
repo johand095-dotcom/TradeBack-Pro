@@ -9,7 +9,7 @@ const canManage=()=>{
 };
 const activeSold=()=>{
  const cases=typeof pdiCases!=='undefined'?pdiCases:[];
- return cases.filter(c=>c.stock_classification==='Sold'&&c.received_at&&
+ return cases.filter(c=>c.stock_classification==='Sold'&&c.order_status!=='Awaiting Arrival'&&(c.received_at||c.order_status==='Received'||c.workflow_status==='In Progress')&&
  !['Completed','Archived','Deleted'].includes(c.workflow_status)&&Number(c.current_step||0)<22);
 };
 function textCell(tr,value){
