@@ -9,7 +9,7 @@ const canManage=()=>{
 };
 const activeSold=()=>{
  const cases=typeof pdiCases!=='undefined'?pdiCases:[];
- return cases.filter(c=>c.stock_classification==='Sold'&&c.received_at&&
+ return cases.filter(c=>c.order_status!=='Awaiting Arrival'&&(c.received_at||c.order_status==='Received'||c.workflow_status==='In Progress')&&
  !['Completed','Archived','Deleted'].includes(c.workflow_status)&&Number(c.current_step||0)<22);
 };
 function textCell(tr,value){
@@ -24,9 +24,9 @@ function render(){
  });
  tbody.replaceChildren();
  const msg=byId('pdiSequenceMessage');
- if(msg)msg.textContent=list.length+' active sold vehicles · '+list.filter(c=>c.sales_priority_sequence).length+' sequenced · '+list.filter(c=>!c.sales_priority_sequence).length+' awaiting sequence'+(canManage()?' · Sales Admin editing enabled':' · Read-only workshop view');
+ if(msg)msg.textContent=list.length+' active received vehicles · '+list.filter(c=>c.sales_priority_sequence).length+' sequenced · '+list.filter(c=>!c.sales_priority_sequence).length+' awaiting sequence'+(canManage()?' · Sales Admin editing enabled':' · Read-only workshop view');
  if(!list.length){
-  const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='No active received sold vehicles.';tr.append(td);tbody.append(tr);return;
+  const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='No active received vehicles.';tr.append(td);tbody.append(tr);return;
  }
  for(const item of list){
   const tr=document.createElement('tr');

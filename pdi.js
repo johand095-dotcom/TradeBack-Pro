@@ -7879,8 +7879,7 @@ async function renderMyPdiActions() {
   const activeCases =
     pdiCases.filter(
       item =>
-        item.workflow_status !==
-        'Completed'
+        !['Completed','Archived','Deleted'].includes(item.workflow_status) && item.order_status !== 'Awaiting Arrival' && (item.received_at || item.order_status === 'Received' || item.workflow_status === 'In Progress')
     );
 
 
@@ -7906,25 +7905,19 @@ async function renderMyPdiActions() {
      Load workflow steps for active cases
   ------------------------------------------------------- */
 
-  const {
-    data,
-    error
-  } =
-    await supabaseClient
-      .from('pdi_case_steps')
-      .select(`
-        id,
-        pdi_case_id,
-        step_no,
-        activity,
-        responsible_role,
-        step_status
-      `)
-      .in(
-        'pdi_case_id',
-        caseIds
-      );
-
+  const data = [];
+  let error = null;
+  for (let offset=0; offset<caseIds.length && !error; offset+=100) {
+    const ids=caseIds.slice(offset,offset+100);
+    for(let from=0;;from+=500){
+      const result=await supabaseClient.from('pdi_case_steps')
+        .select('id,pdi_case_id,step_no,activity,responsible_role,step_status')
+        .in('pdi_case_id',ids).order('id',{ascending:true}).range(from,from+499);
+      if(result.error){error=result.error;break;}
+      data.push(...(result.data||[]));
+      if((result.data||[]).length<500)break;
+    }
+  }
 
   if (error) {
 
@@ -7959,8 +7952,8 @@ async function renderMyPdiActions() {
           const step =
             steps.find(
               item =>
-                item.pdi_case_id ===
-                  caseRecord.id &&
+                String(item.pdi_case_id) === String(caseRecord.id) &&
+                item.step_status === 'Pending' &&
                 Number(
                   item.step_no
                 ) ===
