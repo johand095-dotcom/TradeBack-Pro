@@ -2060,19 +2060,19 @@ document
                 '\n\nThis permanently deletes the PDI order record. This cannot be undone.\n\nContinue?'
             )) return;
 
+            const reason = prompt('Enter the reason for permanently deleting this vehicle:');
+            if (!reason?.trim()) return;
             try {
                 this.disabled = true;
                 const { error } = await supabaseClient
-                    .from('pdi_cases')
-                    .delete()
-                    .eq('id', caseId);
+                    .rpc('admin_delete_pdi_vehicle', { p_case_id: caseId, p_reason: reason.trim() });
                 if (error) throw error;
                 await loadPdiCases();
                 renderPdiDashboard();
                 alert('Awaiting-arrival vehicle deleted successfully.');
             } catch (error) {
                 console.error('Could not delete awaiting-arrival vehicle:', error);
-                alert('The vehicle could not be deleted.');
+                alert(error.message || 'The vehicle could not be deleted.');
                 this.disabled = false;
             }
         };
@@ -2102,39 +2102,9 @@ document
                 this.disabled = true;
                 this.textContent = 'Completing...';
 
-                let { data: steps, error: stepLoadError } = await supabaseClient
-                    .from('pdi_case_steps')
-                    .select('id,step_no,step_status')
-                    .eq('pdi_case_id', caseId)
-                    .order('step_no', { ascending: true });
-
-                if (stepLoadError) throw stepLoadError;
-
-                const auditComment =
-                    'Administrative historical close-out — vehicle already delivered before system workflow was updated. No historical evidence fabricated.';
-
-                for (const step of (steps || []).filter(
-                    row => String(row.step_status || '').toLowerCase() !== 'completed'
-                )) {
-                    const { error } = await supabaseClient.rpc('complete_pdi_step', {
-                        target_step_id: step.id,
-                        step_comments: auditComment
-                    });
-                    if (error) throw new Error(
-                        'Step ' + step.step_no + ' could not be completed: ' +
-                        (error.message || 'Unknown error')
-                    );
-                }
-
-                const now = new Date().toISOString();
-                const { error: closeError } = await supabaseClient
-                    .from('pdi_cases')
-                    .update({
-                        workflow_status: 'Completed',
-                        updated_at: now
-                    })
-                    .eq('id', caseId);
-
+                const reason = prompt('Enter the reason for historical close-out:');
+                if (!reason?.trim()) { this.disabled=false; this.textContent='Complete All'; return; }
+                const { error: closeError } = await supabaseClient.rpc('admin_close_historical_pdi', { p_case_id: caseId, p_reason: reason.trim() });
                 if (closeError) throw closeError;
 
                 await loadPdiCases();
@@ -3014,7 +2984,7 @@ document
    TEMPORARY WORKFLOW PLACEHOLDER
 ========================================================= */
 
-async function openPdiWorkflow(caseId) {
+async function openPdiWorkflow(caseId, options = {}) {
 
   console.log(
     'Open workflow requested for PDI case:',
@@ -3089,6 +3059,8 @@ deleteVehicleButton.classList.toggle(
                 return;
             }
 
+            const reason = prompt('Enter the reason for permanently deleting this vehicle:');
+            if (!reason?.trim()) return;
             try {
 
                 deleteVehicleButton.disabled =
@@ -3101,14 +3073,7 @@ deleteVehicleButton.classList.toggle(
                     error
                 } =
                     await supabaseClient
-                        .from(
-                            'pdi_cases'
-                        )
-                        .delete()
-                        .eq(
-                            'id',
-                            selectedCase.id
-                        );
+                        .rpc('admin_delete_pdi_vehicle', { p_case_id: selectedCase.id, p_reason: reason.trim() });
 
                 if (error) {
                     throw error;
@@ -3141,7 +3106,7 @@ deleteVehicleButton.classList.toggle(
                 );
 
                 alert(
-                    'The vehicle could not be deleted. Please check the browser console.'
+                    error.message || 'The vehicle could not be deleted. Please check the browser console.'
                 );
 
             } finally {
@@ -4008,7 +3973,7 @@ if (
         .join(' - ');
 
 
-  document
+  if (!options.preserveScroll) document
     .getElementById(
       'workflowSection'
     )
@@ -5372,7 +5337,7 @@ if (canReopen) {
 
 
   return `
-    <div class="${rowClass}">
+    <div class="${rowClass}" data-workflow-step-id="${Number(step.id)}">
 
       <div class="step-number">
         ${
@@ -7214,6 +7179,7 @@ document.addEventListener(
    OPEN STEP MODAL
 ========================================================= */
 
+let pdiCompletionAnchor = null;
 function openPdiStepModal(stepId) {
 
   const step =
@@ -7234,6 +7200,8 @@ function openPdiStepModal(stepId) {
   }
 
 
+  const anchor = document.querySelector(`[data-workflow-step-id="${Number(stepId)}"]`);
+  pdiCompletionAnchor = { id: Number(stepId), top: anchor?.getBoundingClientRect().top, scrollY: window.scrollY };
   selectedPdiStep =
     step;
 
@@ -7338,7 +7306,7 @@ async function completeSelectedPdiStep() {
   return;
 }
 
-pdiStepCompletionInProgress = true;
+
 
   if (
     !selectedPdiStep ||
@@ -7363,6 +7331,10 @@ Responsible role: ${selectedPdiStep.responsible_role}`
   return;
 }
 
+  pdiStepCompletionInProgress = true;
+  const completedCaseId = selectedPdiCaseId;
+  const scrollAnchor = pdiCompletionAnchor;
+  const scrollY = scrollAnchor?.scrollY ?? window.scrollY;
   const comments =
     document.getElementById(
       'stepComments'
@@ -7450,13 +7422,7 @@ console.log(
   'PDI step completed securely:',
   data
 );
-    /*
     closePdiStepModal();
-
-
-    /*
-      4. Reload everything from Supabase
-    */
 
     await loadPdiCases();
 
@@ -7465,15 +7431,22 @@ console.log(
       pdiCases.find(
         item =>
           item.id ===
-          selectedPdiCaseId
+          completedCaseId
       );
 
 
     if (stillExists) {
 
-      openPdiWorkflow(
-        selectedPdiCaseId
-      );
+      await openPdiWorkflow(completedCaseId, { preserveScroll: true });
+      const restoreStepPosition = () => {
+        const row = document.querySelector(`[data-workflow-step-id="${scrollAnchor?.id}"]`);
+        const top = row && Number.isFinite(scrollAnchor?.top)
+          ? window.scrollY + row.getBoundingClientRect().top - scrollAnchor.top : scrollY;
+        window.scrollTo({ top, behavior: 'instant' });
+      };
+      restoreStepPosition();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      restoreStepPosition();
 
     } else {
 
@@ -7590,32 +7563,12 @@ async function completeHistoricalPdiWorkflow() {
 
   if (!confirmed) return;
 
-  const auditComment =
-    'Administrative historical close-out — vehicle already delivered before system workflow was updated. No historical evidence fabricated.';
-
+  const reason = prompt('Enter the reason for historical close-out:');
+  if (!reason?.trim()) return;
   try {
-    if (button) {
-      button.disabled = true;
-      button.textContent = 'Completing...';
-    }
-
-    for (const step of pendingSteps) {
-      const { error } =
-        await supabaseClient.rpc(
-          'complete_pdi_step',
-          {
-            target_step_id: step.id,
-            step_comments: auditComment
-          }
-        );
-
-      if (error) {
-        throw new Error(
-          'Step ' + step.step_no + ' could not be completed: ' +
-          (error.message || 'Unknown error')
-        );
-      }
-    }
+    if (button) { button.disabled = true; button.textContent = 'Completing...'; }
+    const { data: result, error } = await supabaseClient.rpc('admin_close_historical_pdi', { p_case_id: selectedCase.id, p_reason: reason.trim() });
+    if (error) throw error;
 
     await loadPdiCases();
 
@@ -7632,7 +7585,7 @@ async function completeHistoricalPdiWorkflow() {
 
     alert(
       'Historical close-out complete. ' +
-      pendingSteps.length +
+      result.completed_steps +
       ' outstanding workflow step(s) were administratively completed.'
     );
   } catch (error) {
@@ -7643,7 +7596,7 @@ async function completeHistoricalPdiWorkflow() {
     alert(
       'Historical close-out stopped before completion.\n\n' +
       (error?.message || 'Please check the browser console.') +
-      '\n\nAny steps completed before the error remain recorded in the audit trail.'
+      '\n\nThe database close-out is atomic; a failed database request does not partially complete steps.'
     );
   } finally {
     if (button) {
@@ -7672,10 +7625,10 @@ const originalOpenPdiWorkflow =
 
 
 openPdiWorkflow =
-  async function(caseId) {
+  async function(caseId, options = {}) {
 
-    originalOpenPdiWorkflow(
-      caseId
+    await originalOpenPdiWorkflow(
+      caseId, options
     );
 
 
