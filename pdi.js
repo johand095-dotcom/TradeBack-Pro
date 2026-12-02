@@ -2060,19 +2060,19 @@ document
                 '\n\nThis permanently deletes the PDI order record. This cannot be undone.\n\nContinue?'
             )) return;
 
+            const reason = prompt('Enter the reason for permanently deleting this vehicle:');
+            if (!reason?.trim()) return;
             try {
                 this.disabled = true;
                 const { error } = await supabaseClient
-                    .from('pdi_cases')
-                    .delete()
-                    .eq('id', caseId);
+                    .rpc('admin_delete_pdi_vehicle', { p_case_id: caseId, p_reason: reason.trim() });
                 if (error) throw error;
                 await loadPdiCases();
                 renderPdiDashboard();
                 alert('Awaiting-arrival vehicle deleted successfully.');
             } catch (error) {
                 console.error('Could not delete awaiting-arrival vehicle:', error);
-                alert('The vehicle could not be deleted.');
+                alert(error.message || 'The vehicle could not be deleted.');
                 this.disabled = false;
             }
         };
@@ -3089,6 +3089,8 @@ deleteVehicleButton.classList.toggle(
                 return;
             }
 
+            const reason = prompt('Enter the reason for permanently deleting this vehicle:');
+            if (!reason?.trim()) return;
             try {
 
                 deleteVehicleButton.disabled =
@@ -3101,14 +3103,7 @@ deleteVehicleButton.classList.toggle(
                     error
                 } =
                     await supabaseClient
-                        .from(
-                            'pdi_cases'
-                        )
-                        .delete()
-                        .eq(
-                            'id',
-                            selectedCase.id
-                        );
+                        .rpc('admin_delete_pdi_vehicle', { p_case_id: selectedCase.id, p_reason: reason.trim() });
 
                 if (error) {
                     throw error;
@@ -3141,7 +3136,7 @@ deleteVehicleButton.classList.toggle(
                 );
 
                 alert(
-                    'The vehicle could not be deleted. Please check the browser console.'
+                    error.message || 'The vehicle could not be deleted. Please check the browser console.'
                 );
 
             } finally {
