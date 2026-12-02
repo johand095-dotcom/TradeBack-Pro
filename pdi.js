@@ -2102,39 +2102,9 @@ document
                 this.disabled = true;
                 this.textContent = 'Completing...';
 
-                let { data: steps, error: stepLoadError } = await supabaseClient
-                    .from('pdi_case_steps')
-                    .select('id,step_no,step_status')
-                    .eq('pdi_case_id', caseId)
-                    .order('step_no', { ascending: true });
-
-                if (stepLoadError) throw stepLoadError;
-
-                const auditComment =
-                    'Administrative historical close-out — vehicle already delivered before system workflow was updated. No historical evidence fabricated.';
-
-                for (const step of (steps || []).filter(
-                    row => String(row.step_status || '').toLowerCase() !== 'completed'
-                )) {
-                    const { error } = await supabaseClient.rpc('complete_pdi_step', {
-                        target_step_id: step.id,
-                        step_comments: auditComment
-                    });
-                    if (error) throw new Error(
-                        'Step ' + step.step_no + ' could not be completed: ' +
-                        (error.message || 'Unknown error')
-                    );
-                }
-
-                const now = new Date().toISOString();
-                const { error: closeError } = await supabaseClient
-                    .from('pdi_cases')
-                    .update({
-                        workflow_status: 'Completed',
-                        updated_at: now
-                    })
-                    .eq('id', caseId);
-
+                const reason = prompt('Enter the reason for historical close-out:');
+                if (!reason?.trim()) { this.disabled=false; this.textContent='Complete All'; return; }
+                const { error: closeError } = await supabaseClient.rpc('admin_close_historical_pdi', { p_case_id: caseId, p_reason: reason.trim() });
                 if (closeError) throw closeError;
 
                 await loadPdiCases();
@@ -7593,32 +7563,12 @@ async function completeHistoricalPdiWorkflow() {
 
   if (!confirmed) return;
 
-  const auditComment =
-    'Administrative historical close-out — vehicle already delivered before system workflow was updated. No historical evidence fabricated.';
-
+  const reason = prompt('Enter the reason for historical close-out:');
+  if (!reason?.trim()) return;
   try {
-    if (button) {
-      button.disabled = true;
-      button.textContent = 'Completing...';
-    }
-
-    for (const step of pendingSteps) {
-      const { error } =
-        await supabaseClient.rpc(
-          'complete_pdi_step',
-          {
-            target_step_id: step.id,
-            step_comments: auditComment
-          }
-        );
-
-      if (error) {
-        throw new Error(
-          'Step ' + step.step_no + ' could not be completed: ' +
-          (error.message || 'Unknown error')
-        );
-      }
-    }
+    if (button) { button.disabled = true; button.textContent = 'Completing...'; }
+    const { data: result, error } = await supabaseClient.rpc('admin_close_historical_pdi', { p_case_id: selectedCase.id, p_reason: reason.trim() });
+    if (error) throw error;
 
     await loadPdiCases();
 
@@ -7635,7 +7585,7 @@ async function completeHistoricalPdiWorkflow() {
 
     alert(
       'Historical close-out complete. ' +
-      pendingSteps.length +
+      result.completed_steps +
       ' outstanding workflow step(s) were administratively completed.'
     );
   } catch (error) {
@@ -7646,7 +7596,7 @@ async function completeHistoricalPdiWorkflow() {
     alert(
       'Historical close-out stopped before completion.\n\n' +
       (error?.message || 'Please check the browser console.') +
-      '\n\nAny steps completed before the error remain recorded in the audit trail.'
+      '\n\nThe database close-out is atomic; a failed database request does not partially complete steps.'
     );
   } finally {
     if (button) {
