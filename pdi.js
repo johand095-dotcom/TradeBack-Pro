@@ -5372,7 +5372,7 @@ if (canReopen) {
 
 
   return `
-    <div class="${rowClass}">
+    <div class="${rowClass}" data-workflow-step-id="${Number(step.id)}">
 
       <div class="step-number">
         ${
@@ -7214,6 +7214,7 @@ document.addEventListener(
    OPEN STEP MODAL
 ========================================================= */
 
+let pdiCompletionAnchor = null;
 function openPdiStepModal(stepId) {
 
   const step =
@@ -7234,6 +7235,8 @@ function openPdiStepModal(stepId) {
   }
 
 
+  const anchor = document.querySelector(`[data-workflow-step-id="${Number(stepId)}"]`);
+  pdiCompletionAnchor = { id: Number(stepId), top: anchor?.getBoundingClientRect().top, scrollY: window.scrollY };
   selectedPdiStep =
     step;
 
@@ -7365,7 +7368,8 @@ Responsible role: ${selectedPdiStep.responsible_role}`
 
   pdiStepCompletionInProgress = true;
   const completedCaseId = selectedPdiCaseId;
-  const scrollY = window.scrollY;
+  const scrollAnchor = pdiCompletionAnchor;
+  const scrollY = scrollAnchor?.scrollY ?? window.scrollY;
   const comments =
     document.getElementById(
       'stepComments'
@@ -7469,7 +7473,15 @@ console.log(
     if (stillExists) {
 
       await openPdiWorkflow(completedCaseId, { preserveScroll: true });
-      window.scrollTo({ top: scrollY, behavior: 'instant' });
+      const restoreStepPosition = () => {
+        const row = document.querySelector(`[data-workflow-step-id="${scrollAnchor?.id}"]`);
+        const top = row && Number.isFinite(scrollAnchor?.top)
+          ? window.scrollY + row.getBoundingClientRect().top - scrollAnchor.top : scrollY;
+        window.scrollTo({ top, behavior: 'instant' });
+      };
+      restoreStepPosition();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      restoreStepPosition();
 
     } else {
 
