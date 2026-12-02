@@ -3014,7 +3014,7 @@ document
    TEMPORARY WORKFLOW PLACEHOLDER
 ========================================================= */
 
-async function openPdiWorkflow(caseId) {
+async function openPdiWorkflow(caseId, options = {}) {
 
   console.log(
     'Open workflow requested for PDI case:',
@@ -4008,7 +4008,7 @@ if (
         .join(' - ');
 
 
-  document
+  if (!options.preserveScroll) document
     .getElementById(
       'workflowSection'
     )
@@ -7338,7 +7338,7 @@ async function completeSelectedPdiStep() {
   return;
 }
 
-pdiStepCompletionInProgress = true;
+
 
   if (
     !selectedPdiStep ||
@@ -7363,6 +7363,9 @@ Responsible role: ${selectedPdiStep.responsible_role}`
   return;
 }
 
+  pdiStepCompletionInProgress = true;
+  const completedCaseId = selectedPdiCaseId;
+  const scrollY = window.scrollY;
   const comments =
     document.getElementById(
       'stepComments'
@@ -7450,13 +7453,7 @@ console.log(
   'PDI step completed securely:',
   data
 );
-    /*
     closePdiStepModal();
-
-
-    /*
-      4. Reload everything from Supabase
-    */
 
     await loadPdiCases();
 
@@ -7465,15 +7462,14 @@ console.log(
       pdiCases.find(
         item =>
           item.id ===
-          selectedPdiCaseId
+          completedCaseId
       );
 
 
     if (stillExists) {
 
-      openPdiWorkflow(
-        selectedPdiCaseId
-      );
+      await openPdiWorkflow(completedCaseId, { preserveScroll: true });
+      window.scrollTo({ top: scrollY, behavior: 'instant' });
 
     } else {
 
@@ -7672,10 +7668,10 @@ const originalOpenPdiWorkflow =
 
 
 openPdiWorkflow =
-  async function(caseId) {
+  async function(caseId, options = {}) {
 
-    originalOpenPdiWorkflow(
-      caseId
+    await originalOpenPdiWorkflow(
+      caseId, options
     );
 
 
