@@ -211,6 +211,8 @@ const RECEIVING_EMAIL_RECIPIENTS = [
   'nadiab@eltgroup.co.za',
   'paulam@eltgroup.co.za',
   'corliad@eltgroup.co.za',
+  'xandre@eltgroup.co.za',
+  'josep@eltgroup.co.za',
 
  
 
