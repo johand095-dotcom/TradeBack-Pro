@@ -10,7 +10,7 @@ const canManage=()=>{
 const activeSold=()=>{
  const cases=typeof pdiCases!=='undefined'?pdiCases:[];
  return cases.filter(c=>c.order_status!=='Awaiting Arrival'&&(c.received_at||c.order_status==='Received'||c.workflow_status==='In Progress')&&
- !['Completed','Archived','Deleted'].includes(c.workflow_status)&&Number(c.current_step||0)<22);
+ !['Completed','Archived','Deleted'].includes(c.workflow_status)&&Number(c.current_step||0)<=22 && c.sequence_step_22_completed!==true);
 };
 function textCell(tr,value){
  const td=document.createElement('td');td.textContent=value==null?'—':String(value);tr.append(td);return td;
