@@ -66,8 +66,9 @@ $('runAlertTest').addEventListener('click',previewAlert);
 async function start(){
  const {data:{session:current}}=await client.auth.getSession();session=current;
  if(!session){$('accessText').textContent='Please sign in through PDI Operations first.';return;}
+ if(!await window.eltModuleGuard(client,'stock',session.user.id))return;
  const {data:allowed,error}=await client.rpc('stock_access_allowed');
- if(error||allowed!==true){$('accessText').textContent='Access restricted to Sales Admin, authorised management accounts and full administrators.';return;}
+ if(error||allowed!==true){$('accessText').textContent='Access restricted to Stock Control, Sales Admin, authorised management accounts and full administrators.';return;}
  // Read-only simulator: visible to users already authorised by the stock_access_allowed RPC.
  // This avoids depending on a client-side profile role lookup with inconsistent role shapes.
  $('alertTestPanel').hidden=false;
