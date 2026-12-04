@@ -1015,6 +1015,8 @@ const currentTemplate =
             Number(caseRecord.current_step)
     );
 
+caseRecord.sequence_step_22_completed = steps.some(step => Number(step.pdi_case_id) === Number(caseRecord.id) && Number(step.step_no) === 22 && step.step_status === 'Completed');
+
 caseRecord.current_step_target_hours =
     Number(currentTemplate?.target_hours || 0);
 
