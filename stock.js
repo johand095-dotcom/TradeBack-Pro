@@ -48,11 +48,30 @@ function render(){
   td.append(btn);tr.append(td);archive.append(tr);
  }
 }
+async function refreshPaymentInbox(){
+ const box=$('paymentInbox'); if(!box||!session)return;
+ const {data,error}=await client.from('stock_payment_notification_recipients')
+ .select('notification_id,stock_payment_notifications(id,vin,stock_no,floorplan_provider,due_date,days_remaining,alert_stage)')
+ .eq('recipient_id',session.user.id).is('read_at',null);
+ if(error){box.textContent='Unable to load payment notifications: '+error.message;return;}
+ const active=new Map(records.filter(r=>!r.settled_at).map(r=>[String(r.vin),r]));
+ const alerts=(data||[]).filter(x=>x.stock_payment_notifications&&active.has(String(x.stock_payment_notifications.vin)));
+ $('paymentInboxCount').textContent=String(alerts.length);
+ box.replaceChildren();
+ if(!alerts.length){box.textContent='No unread payment notifications.';return;}
+ for(const entry of alerts){
+  const a=entry.stock_payment_notifications,r=active.get(String(a.vin));
+  const row=document.createElement('div');row.style.cssText='padding:12px;margin:8px 0;border-radius:8px;background:'+(r.days_remaining<=7?'#ffe5e5':'#fff0c2');
+  const label=document.createElement('p');label.textContent=(r.days_remaining<0?'OVERDUE':r.days_remaining<=7?'CRITICAL':'WARNING')+' — '+a.vin+' · '+safe(a.floorplan_provider)+' · Due '+safe(r.due_date)+' · '+(r.days_remaining<0?Math.abs(r.days_remaining)+' days overdue':r.days_remaining+' days remaining');
+  const button=document.createElement('button');button.textContent='Acknowledge';button.onclick=async()=>{button.disabled=true;const {error}=await client.rpc('stock_mark_notification_read',{p_notification_id:entry.notification_id});if(error){alert(error.message);button.disabled=false;return;}await refreshPaymentInbox();};
+  row.append(label,button);box.append(row);
+ }
+}
 async function refresh(){
  setStatus('Loading stock records...');
  const {data,error}=await client.rpc('stock_floorplan_register');
  if(error){setStatus('Could not load floorplan records: '+error.message);return;}
- records=data||[];setStatus(records.length+' floorplan records loaded.');render();
+ records=data||[];setStatus(records.length+' floorplan records loaded.');render();await refreshPaymentInbox();
 }
 function previewAlert(){
  const days=Number($('alertTestDays').value);
@@ -74,6 +93,7 @@ async function start(){
  $('alertTestPanel').hidden=false;
  $('accessPanel').hidden=true;$('stockApp').hidden=false;
  await refresh();
+ setInterval(()=>{if(!document.hidden)void refresh();},60000);
 }
 $('refresh').addEventListener('click',refresh);$('search').addEventListener('input',render);
 $('cancelSettlement').addEventListener('click',()=>$('settlementDialog').close());
