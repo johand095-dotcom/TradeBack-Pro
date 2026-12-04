@@ -119,6 +119,7 @@ async function signInReceivingUser() {
   }
 
   receivingSession = data.session;
+  if (!await window.eltModuleGuard(supabaseClient,'receiving',receivingSession?.user?.id)) { showReceivingLogin(); return; }
 
   setReceivingLoginMessage(
     'Signed in successfully.',
@@ -163,6 +164,7 @@ async function initReceivingCloudAccess() {
   receivingSession = session;
 
  if (session) {
+    if (!await window.eltModuleGuard(supabaseClient,'receiving',session.user.id)) { showReceivingLogin(); return; }
     hideReceivingLogin();
     initReceiving();
 
