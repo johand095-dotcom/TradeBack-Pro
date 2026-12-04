@@ -271,6 +271,7 @@ async function signInPdiUser() {
     pdiSession =
       data.session;
 await loadPdiUserProfile();
+    if (!await window.eltModuleGuard(supabaseClient,'pdi',pdiSession?.user?.id)) { showPdiLogin(); return; }
 
     updateSignedInUser();
 
@@ -408,6 +409,7 @@ async function initialisePdiAuthentication() {
       session;
       if (session) {
   await loadPdiUserProfile();
+  if (!await window.eltModuleGuard(supabaseClient,'pdi',session.user.id)) { showPdiLogin(); return; }
 }
 
 
@@ -467,7 +469,7 @@ supabaseClient.auth.onAuthStateChange(
       session
     ) {
 
-      hidePdiLogin();
+      // Login and startup handlers reveal the app only after checking permissions.
     }
   }
 );
