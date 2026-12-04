@@ -562,6 +562,7 @@ async function loadEmsCases() {
 
 document.addEventListener('DOMContentLoaded', async () => {
     await loadEmsUserProfile();
+    if (!await window.eltModuleGuard(supabaseClient,'ems',emsSession?.user?.id)) { if (!emsUserProfile) location.replace('pdi.html'); return; }
     updateEmsSignedInUser();
     await loadEmsCases();
 });
