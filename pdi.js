@@ -1684,9 +1684,7 @@ function renderAwaitingArrivalTable() {
     pdiCases
         .filter(
             item =>
-                item.ordered_at &&
-                item.order_status === 'Awaiting Arrival' &&
-                !item.received_at
+                (item.order_status === 'Awaiting Arrival' || item.workflow_status === 'Awaiting Arrival') && !item.received_at && !item.receiving_no
         )
             .sort(
                 (a, b) => {
@@ -2576,8 +2574,8 @@ function renderPdiVehicleTable() {
       item => {
 
         if (
-          item.workflow_status ===
-          'Completed'
+          ['Completed','Archived','Deleted'].includes(item.workflow_status) ||
+          ((item.order_status === 'Awaiting Arrival' || item.workflow_status === 'Awaiting Arrival') && !item.received_at && !item.receiving_no)
         ) {
 
           return false;
@@ -8418,8 +8416,8 @@ document
             const activeCases =
     pdiCases.filter(
         item =>
-            item.workflow_status !==
-                'Completed'
+            !['Completed','Archived','Deleted'].includes(item.workflow_status) &&
+            !((item.order_status === 'Awaiting Arrival' || item.workflow_status === 'Awaiting Arrival') && !item.received_at && !item.receiving_no)
     );
 
             if (!activeCases.length) {
@@ -8550,9 +8548,7 @@ document
             const awaitingArrival =
                 pdiCases.filter(
                     item =>
-                        item.ordered_at &&
-                        item.order_status === 'Awaiting Arrival' &&
-                        !item.received_at
+                        (item.order_status === 'Awaiting Arrival' || item.workflow_status === 'Awaiting Arrival') && !item.received_at && !item.receiving_no
                 );
 
             if (!awaitingArrival.length) {
