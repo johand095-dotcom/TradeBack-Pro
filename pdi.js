@@ -901,6 +901,7 @@ expected_completion_override_reason
   }
 
   await attachCurrentStepDetails();
+  await attachBodybuilderDispatchStatus();
 
 
   renderPdiDashboard();
@@ -916,6 +917,19 @@ initialisePdiGlobalSearch();
 /* =========================================================
    LOAD CURRENT STEP DETAILS
 ========================================================= */
+
+async function attachBodybuilderDispatchStatus() {
+  const ids = pdiCases.map(item => item.id);
+  const dispatched = new Set();
+  for (let i=0;i<ids.length;i+=100) {
+    const {data,error}=await supabaseClient.from('pdi_bodybuilder_visits')
+      .select('pdi_case_id').in('pdi_case_id',ids.slice(i,i+100))
+      .eq('status','At Bodybuilder').is('returned_at',null);
+    if(error){console.error('Bodybuilder dashboard lookup failed:',error);return;}
+    for(const visit of data||[]) dispatched.add(String(visit.pdi_case_id));
+  }
+  for(const item of pdiCases) item.at_bodybuilder=dispatched.has(String(item.id));
+}
 
 async function attachCurrentStepDetails() {
 
@@ -2592,12 +2606,8 @@ function renderPdiVehicleTable() {
 
         const matchesPhase =
           phaseFilter === 'all' ||
-          String(
-            item.current_phase
-          ) ===
-          String(
-            phaseFilter
-          );
+          (phaseFilter === 'bodybuilder' ? item.at_bodybuilder === true :
+            item.at_bodybuilder !== true && String(item.current_phase) === String(phaseFilter));
 
 
         return (
@@ -4404,6 +4414,8 @@ if (
                 .remove('hidden');
 
             await initialiseBodybuilderPhase(selectedCase);
+            await attachBodybuilderDispatchStatus();
+            renderPdiVehicleTable();
             alert('Vehicle dispatched to bodybuilder successfully. Return controls are now ready.');
 
         } catch (error) {
@@ -4652,6 +4664,8 @@ if (
                 .add('hidden');
 
             await initialiseBodybuilderPhase(selectedCase);
+            await attachBodybuilderDispatchStatus();
+            renderPdiVehicleTable();
             alert('Vehicle return from bodybuilder confirmed successfully.');
 
         } catch (error) {
