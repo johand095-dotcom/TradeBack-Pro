@@ -256,7 +256,7 @@
                 }
                 const phase = card.dataset.phase;
                 const filter = document.getElementById('pdiPhaseFilter');
-                if (filter && phase !== 'bodybuilder') {
+                if (filter) {
                     filter.value = phase;
                     filter.dispatchEvent(new Event('change', { bubbles: true }));
                 }
@@ -346,19 +346,14 @@
 
         // Phase 1: received/arrival workflow. Phase 2 is bodybuilder, which is tracked
         // independently from the original current_phase numbering and must not gate work.
-        set('phaseSummary1', receivedActive.filter(item => Number(item.current_phase) === 1).length);
-        set('phaseSummary2', receivedActive.filter(item => Number(item.current_phase) === 2).length);
-        set('phaseSummary3', receivedActive.filter(item => Number(item.current_phase) === 3).length);
-        set('phaseSummary4', receivedActive.filter(item => Number(item.current_phase) === 4).length);
+        set('phaseSummary1', receivedActive.filter(item => item.at_bodybuilder !== true && Number(item.current_phase) === 1).length);
+        set('phaseSummary2', receivedActive.filter(item => item.at_bodybuilder !== true && Number(item.current_phase) === 2).length);
+        set('phaseSummary3', receivedActive.filter(item => item.at_bodybuilder !== true && Number(item.current_phase) === 3).length);
+        set('phaseSummary4', receivedActive.filter(item => item.at_bodybuilder !== true && Number(item.current_phase) === 4).length);
 
         // Bodybuilder count is deliberately conservative: only count records that expose
         // an active bodybuilder marker in the loaded case data. This avoids inventing state.
-        const bodybuilderCount = receivedActive.filter(item =>
-            item.bodybuilder_required === true ||
-            item.bodybuilder_required === 'yes' ||
-            item.bodybuilder_status === 'Required' ||
-            item.bodybuilder_status === 'Dispatched'
-        ).length;
+        const bodybuilderCount = receivedActive.filter(item => item.at_bodybuilder === true).length;
         set('phaseSummaryBodybuilder', bodybuilderCount);
 
         const awaitingPill = document.querySelector('[data-count-for="awaitingArrivalSection"]');
