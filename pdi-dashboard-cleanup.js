@@ -195,9 +195,7 @@
     function isAwaitingArrival(item) {
         return Boolean(
             item &&
-            item.ordered_at &&
-            item.order_status === 'Awaiting Arrival' &&
-            !item.received_at
+            (item.order_status === 'Awaiting Arrival' || item.workflow_status === 'Awaiting Arrival') && !item.received_at && !item.receiving_no
         );
     }
 
@@ -333,7 +331,7 @@
 
     function updateCounts() {
         const cases = getCases();
-        const active = cases.filter(item => item.workflow_status !== 'Completed');
+        const active = cases.filter(item => !['Completed','Archived','Deleted'].includes(item.workflow_status));
         const awaiting = active.filter(isAwaitingArrival);
         const receivedActive = active.filter(item => !isAwaitingArrival(item));
 
