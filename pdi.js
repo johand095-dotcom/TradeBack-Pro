@@ -5188,6 +5188,7 @@ function buildPdiStepHtml(step) {
   const isCompleted =
     step.step_status ===
     'Completed';
+  const isNotApplicable = step.step_status === 'Not Applicable';
 
 
   let rowClass =
@@ -5214,7 +5215,10 @@ function buildPdiStepHtml(step) {
     'Pending';
 
 
-  if (isCompleted) {
+  if (isNotApplicable) {
+    statusClass = 'status-not-applicable';
+    statusLabel = 'Not Applicable';
+  } else if (isCompleted) {
 
     statusClass =
       'status-completed';
@@ -5308,6 +5312,7 @@ if (canReopen) {
     !step.template_only &&
     isCurrentPhase &&
     !isCompleted &&
+    !isNotApplicable &&
     canAction
 ) {
 
@@ -5324,6 +5329,7 @@ if (canReopen) {
 } else if (
     isCurrentPhase &&
     !isCompleted &&
+    !isNotApplicable &&
     !canAction
 ) {
 
@@ -5346,7 +5352,7 @@ if (canReopen) {
 
     actionButton = `
         <span
-            class="status-badge ${statusClass}"
+            class="status-badge ${statusClass}" ${isNotApplicable ? 'style="background:#e5e7eb;color:#374151"' : ''}
         >
             ${statusLabel}
         </span>
@@ -7521,7 +7527,7 @@ function updateAdminHistoricalCloseoutButton() {
 
   const hasPendingSteps =
     selectedPdiSteps.some(
-      step => String(step.step_status || '').toLowerCase() !== 'completed'
+      step => !['completed', 'not applicable'].includes(String(step.step_status || '').toLowerCase())
     );
 
   button.classList.toggle('hidden', !(isAdmin && hasPendingSteps));
@@ -7553,7 +7559,7 @@ async function completeHistoricalPdiWorkflow() {
       .filter(
         step =>
           step.id &&
-          String(step.step_status || '').toLowerCase() !== 'completed'
+          !['completed', 'not applicable'].includes(String(step.step_status || '').toLowerCase())
       )
       .sort((a, b) => Number(a.step_no) - Number(b.step_no));
 
