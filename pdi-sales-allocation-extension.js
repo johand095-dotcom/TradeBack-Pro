@@ -171,16 +171,19 @@
       message.textContent = 'Updating salesperson allocation...';
 
       try {
-        const { error } = await supabaseClient
+        const { data, error } = await supabaseClient
           .from('pdi_cases')
           .update({
             allocated_salesperson_id: selectedId,
             allocated_salesperson_name: selectedName,
             updated_at: new Date().toISOString()
           })
-          .eq('id', record.id);
+          .eq('id', record.id)
+          .select('id,allocated_salesperson_id,allocated_salesperson_name')
+          .single();
 
         if (error) throw error;
+        if (!data) throw new Error('Allocation update was not confirmed');
 
         record.allocated_salesperson_id = selectedId;
         record.allocated_salesperson_name = selectedName;
@@ -189,12 +192,13 @@
         modal.classList.add('hidden');
         if (typeof loadPdiCases === 'function') {
           await loadPdiCases();
+          if (String(selectedPdiCaseId) === String(record.id) && typeof openPdiWorkflow === 'function') await openPdiWorkflow(record.id);
         } else {
           applyControls();
         }
       } catch (error) {
         console.error('Could not update salesperson allocation:', error);
-        message.textContent = 'Allocation could not be saved. Please check the browser console.';
+        message.textContent = 'Allocation could not be saved: ' + (error.message || 'Unknown error');
       } finally {
         save.disabled = false;
         save.textContent = 'Save Allocation';
@@ -229,6 +233,27 @@
     });
   }
 
+  function addWorkflowAllocationButton() {
+    const section = document.getElementById('workflowSection');
+    const anchor = document.getElementById('changeClassificationBtn');
+    if (!section || !anchor || !anchor.parentElement) return;
+    const record = findCase(selectedPdiCaseId);
+    const existing = document.getElementById('workflowSalespersonAllocation');
+    if (!record || ['Completed','Archived','Deleted'].includes(record.workflow_status)) {
+      existing?.remove();
+      return;
+    }
+    const button = existing || document.createElement('button');
+    button.id = 'workflowSalespersonAllocation';
+    button.type = 'button';
+    button.className = 'workflow-action-btn salesperson-allocation-btn';
+    button.style.marginTop = '6px';
+    const label = (record.allocated_salesperson_name ? 'Change Salesperson: ' + record.allocated_salesperson_name : 'Allocate Salesperson');
+    if (button.textContent !== label) button.textContent = label;
+    button.onclick = () => openAllocationModal(record.id);
+    if (!existing) anchor.parentElement.appendChild(button);
+  }
+
   function applyControls() {
     if (state.applying) return;
     state.applying = true;
@@ -243,6 +268,7 @@
 
       addButtonsToTable('.prearrival-stock-btn[data-case-id]');
       addButtonsToTable('.open-workflow-button[data-case-id]');
+      addWorkflowAllocationButton();
     } finally {
       state.applying = false;
     }
