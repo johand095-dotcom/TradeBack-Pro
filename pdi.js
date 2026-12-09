@@ -3806,33 +3806,17 @@ if (
         };
 }
 
-if (
-    etaOverrideReason &&
-    etaOverrideOther
-) {
-
-    etaOverrideReason.onchange =
-        function () {
-
-            if (
-                etaOverrideReason.value ===
-                'Other'
-            ) {
-
-                etaOverrideOther
-                    .classList
-                    .remove('hidden');
-
-            } else {
-
-                etaOverrideOther
-                    .classList
-                    .add('hidden');
-
-                etaOverrideOther.value =
-                    '';
-            }
-        };
+if (etaOverrideReason && etaOverrideOther) {
+    const syncOtherReason = () => {
+        const other = etaOverrideReason.value === 'Other';
+        etaOverrideOther.classList.toggle('hidden', !other);
+        etaOverrideOther.hidden = !other;
+        etaOverrideOther.style.display = other ? 'block' : 'none';
+        etaOverrideOther.required = other;
+    };
+    etaOverrideReason.onchange = syncOtherReason;
+    etaOverrideReason.oninput = syncOtherReason;
+    syncOtherReason();
 }
 
 if (
@@ -3867,6 +3851,12 @@ if (
             }
 
             if (!finalReason) {
+                if (selectedReason === 'Other' && etaOverrideOther) {
+                    etaOverrideOther.classList.remove('hidden');
+                    etaOverrideOther.hidden = false;
+                    etaOverrideOther.style.display = 'block';
+                    etaOverrideOther.focus();
+                }
 
                 alert(
                     'Please select or enter a reason for the ETA override.'
