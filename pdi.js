@@ -3604,7 +3604,7 @@ const systemEtaElement =
 
 const overrideReasonElement =
     document.getElementById(
-        'workflowEtaOverrideReason'
+        'workflowEtaOverrideReasonDisplay'
     );
 
 if (expectedCompletionElement) {
@@ -3884,7 +3884,7 @@ if (
             try {
 
                 const {
-                    error
+                    data, error
                 } =
                     await supabaseClient
                         .from(
@@ -3906,11 +3906,14 @@ if (
                         .eq(
                             'id',
                             selectedCase.id
-                        );
+                        )
+                        .select('id,expected_completion_date,expected_completion_override_reason')
+                        .single();
 
                 if (error) {
                     throw error;
                 }
+                if (!data || data.expected_completion_date !== newDate) throw new Error('ETA update was not confirmed by the database.');
 
                 selectedCase
                     .expected_completion_date =
@@ -3957,7 +3960,7 @@ if (
                 );
 
                 alert(
-                    'The expected completion date could not be updated.'
+                    'The expected completion date could not be updated: ' + (error.message || 'Unknown error')
                 );
 
             } finally {
