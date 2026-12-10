@@ -5275,9 +5275,8 @@ const canAction =
     step.responsible_role
   );
 
-  const isCurrentPhase =
-  Number(step.phase_no) ===
-  Number(selectedCase?.current_phase);
+  // Temporarily allow out-of-phase work on active received cases.
+  const isCurrentPhase = selectedCase?.workflow_status === 'In Progress' && Number(selectedCase?.current_phase) > 0;
 const isCurrentStep =
     Number(step.step_no) ===
     Number(selectedCase?.current_step);
