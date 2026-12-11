@@ -48,7 +48,7 @@ const signedInUser =
     document.getElementById('signedInUser');
 
 const signOutButton =
-    document.getElementById('signOutButton');
+    document.getElementById('emsLogoutButton');
 
 
 /* =========================================================
